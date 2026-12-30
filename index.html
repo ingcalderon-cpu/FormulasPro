@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FórmulaLab — Creador y Calculadora de Fórmulas</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Suavizado de scroll y transiciones */
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; }
+        .mono-input { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Ocultar flechas en inputs numéricos para un aspecto más limpio */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] { -moz-appearance: textfield; }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        /* Animación suave para cambio de pestañas */
+        .tab-panel { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 flex flex-col">
+
+    <!-- Contenedor de Notificaciones Toast -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Barra de Navegación Superior -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo y Título -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('list')">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-none">
+                            Fórmula<span class="text-brand-600 dark:text-brand-400">Lab</span>
+                        </h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">Motor de fórmulas personalizadas</p>
+                    </div>
+                </div>
+
+                <!-- Acciones de Cabecera (Exportar, Importar, Tema) -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button onclick="exportFormulas()" title="Exportar fórmulas a JSON" class="p-2 rounded-xl text-slate-600 hover:text-brand-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-brand-400 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-sm font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        <span class="hidden md:inline">Exportar</span>
+                    </button>
+
+                    <label title="Importar fórmulas desde JSON" class="cursor-pointer p-2 rounded-xl text-slate-600 hover:text-brand-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-brand-400 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-sm font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        <span class="hidden md:inline">Importar</span>
+                        <input type="file" accept=".json,application/json" class="hidden" onchange="importFormulas(event)">
+                    </label>
+
+                    <div class="w-px h-6 bg-slate-200 dark:bg-slate-700 mx-1"></div>
+
+                    <button onclick="toggleTheme()" title="Cambiar modo claro/oscuro" class="p-2 rounded-xl text-slate-600 hover:text-amber-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-amber-400 dark:hover:bg-slate-800 transition-colors">
+                        <!-- Icono Sol (visible en dark) -->
+                        <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                        </svg>
+                        <!-- Icono Luna (visible en light) -->
+                        <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navegación por Pestañas -->
+            <nav class="flex space-x-1 sm:space-x-2 -mb-px overflow-x-auto pb-0" aria-label="Navegación principal">
+                <button id="tab-btn-list" onclick="switchTab('list')" class="tab-btn flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                    </svg>
+                    <span>Mis Fórmulas</span>
+                    <span id="formulas-count-badge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">0</span>
+                </button>
+                <button id="tab-btn-editor" onclick="switchTab('editor')" class="tab-btn flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span id="editor-tab-label">Crear Fórmula</span>
+                </button>
+                <button id="tab-btn-calc" onclick="switchTab('calc')" class="tab-btn flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>Calculadora</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================== -->
+        <!-- PESTAÑA 1: MIS FÓRMULAS                    -->
+        <!-- ========================================== -->
+        <section id="panel-list" class="tab-panel space-y-6">
+            <!-- Barra de búsqueda y botón Nueva Fórmula -->
+            <div class="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+                <div class="relative flex-1 max-w-md">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="search-formulas" oninput="renderFormulaList()" placeholder="Buscar fórmula por nombre, variable o descripción..." class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-shadow shadow-sm">
+                </div>
+                <button onclick="openNewFormulaEditor()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm shadow-brand-600/20 transition-all active:scale-[0.98]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Nueva Fórmula
+                </button>
+            </div>
+
+            <!-- Grid de Fórmulas -->
+            <div id="formulas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Se genera dinámicamente con JS -->
+            </div>
+
+            <!-- Estado vacío -->
+            <div id="formulas-empty-state" class="hidden flex-col items-center justify-center py-16 px-4 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+                <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-base font-semibold text-slate-900 dark:text-white">No se encontraron fórmulas</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm">Crea tu primera fórmula personalizada o intenta con otro término de búsqueda.</p>
+                <button onclick="openNewFormulaEditor()" class="mt-5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium transition-colors">
+                    Crear fórmula ahora
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- PESTAÑA 2: CREAR / EDITAR FÓRMULA          -->
+        <!-- ========================================== -->
+        <section id="panel-editor" class="tab-panel hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <!-- Cabecera del Editor -->
+                    <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h2 id="editor-heading" class="text-xl font-bold text-slate-900 dark:text-white">Crear nueva fórmula</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Define la expresión matemática y personaliza tus variables.</p>
+                        </div>
+                        <button onclick="cancelEdit()" class="text-sm font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            Cancelar
+                        </button>
+                    </div>
+
+                    <form id="formula-form" onsubmit="saveFormula(event)" class="p-6 space-y-6">
+                        <input type="hidden" id="edit-formula-id" value="">
+
+                        <!-- Datos Básicos -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div class="md:col-span-2 space-y-1.5">
+                                <label for="formula-name" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                    Nombre de la fórmula <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="text" id="formula-name" required placeholder="Ej. Área de un círculo" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label for="formula-unit" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                    Unidad del resultado <span class="text-xs font-normal text-slate-400">(opcional)</span>
+                                </label>
+                                <input type="text" id="formula-unit" placeholder="Ej. cm², m/s, USD" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="formula-desc" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                Descripción <span class="text-xs font-normal text-slate-400">(opcional)</span>
+                            </label>
+                            <input type="text" id="formula-desc" placeholder="Breve explicación de para qué sirve o cuándo usar esta fórmula..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                        </div>
+
+                        <!-- Editor de Expresión Matemática -->
+                        <div class="space-y-3 pt-2">
+                            <div class="flex items-center justify-between">
+                                <label for="formula-expression" class="block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                    Expresión matemática <span class="text-rose-500">*</span>
+                                </label>
+                                <span id="syntax-status" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                                    Esperando expresión...
+                                </span>
+                            </div>
+
+                            <div class="relative">
+                                <textarea id="formula-expression" rows="3" required oninput="onExpressionChange()" placeholder="Ej. pi * radio^2   o   (precio * (1 - descuento / 100))" class="mono-input w-full px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-base sm:text-lg focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all resize-y"></textarea>
+                            </div>
+
+                            <!-- Barra de herramientas rápida: Operadores y Funciones -->
+                            <div class="flex flex-wrap gap-1.5 items-center bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1.5 px-1">Operadores:</span>
+                                <button type="button" onclick="insertAtCursor('+')" class="mono-input px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:border-brand-400 hover:text-brand-600 transition-colors">+</button>
+                                <button type="button" onclick="insertAtCursor('-')" class="mono-input px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:border-brand-400 hover:text-brand-600 transition-colors">-</button>
+                                <button type="button" onclick="insertAtCursor('*')" class="mono-input px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:border-brand-400 hover:text-brand-600 transition-colors">*</button>
+                                <button type="button" onclick="insertAtCursor('/')" class="mono-input px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:border-brand-400 hover:text-brand-600 transition-colors">/</button>
+                                <button type="button" onclick="insertAtCursor('^')" title="Potencia" class="mono-input px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:border-brand-400 hover:text-brand-600 transition-colors">^</button>
+                                <button type="button" onclick="insertAtCursor('(')" class="mono-input px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:border-brand-400 hover:text-brand-600 transition-colors">(</button>
+                                <button type="button" onclick="insertAtCursor(')')" class="mono-input px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold hover:border-brand-400 hover:text-brand-600 transition-colors">)</button>
+                                
+                                <div class="w-px h-5 bg-slate-300 dark:bg-slate-700 mx-1 hidden sm:block"></div>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1.5 px-1 mt-1 sm:mt-0">Funciones:</span>
+                                <button type="button" onclick="insertAtCursor('sqrt()')" title="Raíz cuadrada" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">sqrt()</button>
+                                <button type="button" onclick="insertAtCursor('abs()')" title="Valor absoluto" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">abs()</button>
+                                <button type="button" onclick="insertAtCursor('round()')" title="Redondear" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">round()</button>
+                                <button type="button" onclick="insertAtCursor('sin()')" title="Seno (radianes)" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">sin()</button>
+                                <button type="button" onclick="insertAtCursor('cos()')" title="Coseno (radianes)" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">cos()</button>
+                                <button type="button" onclick="insertAtCursor('tan()')" title="Tangente (radianes)" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">tan()</button>
+                                <button type="button" onclick="insertAtCursor('log()')" title="Logaritmo base 10" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">log()</button>
+                                <button type="button" onclick="insertAtCursor('ln()')" title="Logaritmo natural" class="mono-input px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium hover:border-brand-400 hover:text-brand-600 transition-colors">ln()</button>
+                                <button type="button" onclick="insertAtCursor('pi')" title="Constante Pi (3.14159...)" class="mono-input px-2 py-1 rounded-lg bg-brand-50 dark:bg-brand-900/30 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-100 transition-colors">pi</button>
+                            </div>
+                            <p id="syntax-error-msg" class="text-xs text-rose-600 dark:text-rose-400 hidden"></p>
+                        </div>
+
+                        <!-- Gestión Inteligente de Variables -->
+                        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Variables detectadas y personalizadas</h3>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Asigna nombres legibles y unidades. Haz clic en un chip para insertarlo en la expresión.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="new-manual-var" placeholder="Ej. peso" class="mono-input w-28 sm:w-32 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" onkeydown="if(event.key==='Enter'){event.preventDefault(); addManualVariable();}">
+                                    <button type="button" onclick="addManualVariable()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors whitespace-nowrap">
+                                        + Agregar var
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Chips para insertar rápido -->
+                            <div id="variable-chips-container" class="flex flex-wrap gap-2">
+                                <!-- Dinámico -->
+                            </div>
+
+                            <!-- Lista de configuración de variables -->
+                            <div id="variables-config-list" class="space-y-2.5">
+                                <!-- Dinámico -->
+                            </div>
+                        </div>
+
+                        <!-- Botones de Guardado -->
+                        <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-center justify-end gap-3">
+                            <button type="button" onclick="cancelEdit()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                                Cancelar
+                            </button>
+                            <button type="submit" id="save-formula-btn" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm shadow-brand-600/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                Guardar Fórmula
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- PESTAÑA 3: CALCULADORA                     -->
+        <!-- ========================================== -->
+        <section id="panel-calc" class="tab-panel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                
+                <!-- Columna Principal: Selector + Inputs + Resultado -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Selector de Fórmula -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <label for="calc-formula-select" class="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                Selecciona una fórmula para calcular
+                            </label>
+                            <button onclick="editSelectedCalcFormula()" id="calc-edit-shortcut" class="text-xs font-semibold text-brand-600 hover:text-brand-700 dark:text-brand-400 hover:underline self-start sm:self-auto">
+                                Editar esta fórmula
+                            </button>
+                        </div>
+
+                        <select id="calc-formula-select" onchange="loadFormulaIntoCalculator(this.value)" class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-brand-500 transition-shadow">
+                            <!-- Dinámico -->
+                        </select>
+
+                        <!-- Detalle de la fórmula seleccionada -->
+                        <div id="calc-formula-meta" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-2">
+                            <p id="calc-formula-desc" class="text-sm text-slate-600 dark:text-slate-300"></p>
+                            <div class="flex items-center gap-2 overflow-x-auto">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Expresión:</span>
+                                <code id="calc-formula-expr" class="mono-input text-xs sm:text-sm font-semibold text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-900/30 px-2.5 py-1 rounded-lg"></code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campos de Variables -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white">Ingresa los valores</h3>
+                            <button onclick="clearCalculatorInputs()" class="text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                Limpiar campos
+                            </button>
+                        </div>
+
+                        <div id="calc-inputs-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Dinámico -->
+                        </div>
+
+                        <!-- Tarjeta de Resultado Destacado -->
+                        <div class="mt-4 p-6 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white shadow-lg shadow-brand-600/20 relative overflow-hidden">
+                            <!-- Decoración sutil -->
+                            <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+                            
+                            <div class="relative flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                                <div class="space-y-1 min-w-0">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-brand-100">Resultado</span>
+                                    <div class="flex items-baseline gap-2 flex-wrap">
+                                        <span id="calc-result-value" class="text-3xl sm:text-5xl font-extrabold tracking-tight break-all">---</span>
+                                        <span id="calc-result-unit" class="text-lg sm:text-xl font-semibold text-brand-200"></span>
+                                    </div>
+                                    <p id="calc-result-note" class="text-xs text-brand-100/90 pt-1">Ingresa todos los valores para ver el resultado en tiempo real.</p>
+                                </div>
+
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button onclick="copyResult()" id="copy-result-btn" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-sm font-semibold backdrop-blur-sm transition-colors flex items-center gap-2 border border-white/10">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                                        </svg>
+                                        Copiar
+                                    </button>
+                                    <button onclick="calculateAndSaveToHistory()" class="px-4 py-2.5 rounded-xl bg-white text-brand-700 hover:bg-brand-50 text-sm font-bold shadow-sm transition-colors">
+                                        Guardar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Lateral: Historial Reciente -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Historial reciente
+                        </h3>
+                        <button onclick="clearHistory()" class="text-xs font-medium text-rose-500 hover:text-rose-600 transition-colors">
+                            Limpiar
+                        </button>
+                    </div>
+                    <div id="calc-history-list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-[520px] overflow-y-auto">
+                        <!-- Dinámico -->
+                    </div>
+                    <div id="calc-history-empty" class="p-8 text-center">
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Aún no hay cálculos guardados. Pulsa <strong>"Guardar"</strong> en la calculadora para registrar un resultado.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer sencillo -->
+    <footer class="py-5 text-center text-xs text-slate-400 dark:text-slate-600 border-t border-slate-200/60 dark:border-slate-800/60 mt-auto">
+        FórmulaLab • Todos tus datos se guardan localmente en tu navegador.
+    </footer>
+
+    <!-- Modal de Confirmación Personalizado (sin confirm/alert nativos) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-w-sm w-full p-6 space-y-4">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">¿Confirmar acción?</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300"></p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    Cancelar
+                </button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition-colors">
+                    Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // CONFIGURACIÓN Y ESTADO GLOBAL
+        // ============================================================
+        const STORAGE_KEY_FORMULAS = 'formulalab_formulas_v1';
+        const STORAGE_KEY_HISTORY = 'formulalab_history_v1';
+        const STORAGE_KEY_THEME = 'formulalab_theme_v1';
+
+        const RESERVED_FUNCTIONS = new Set(['sqrt', 'abs', 'round', 'sin', 'cos', 'tan', 'log', 'ln']);
+        const RESERVED_CONSTANTS = new Set(['pi']);
+
+        let formulas = [];
+        let historyLog = [];
+        let currentTab = 'list';
+        let selectedCalcFormulaId = null;
+
+        // Estado temporal de variables en el editor
+        let editorVars = {}; // { varName: { name, label, unit } }
+        let confirmCallback = null;
+
+        // Fórmulas de ejemplo precargadas
+        const DEFAULT_FORMULAS = [
+            {
+                id: 'demo-circle',
+                name: 'Área de un círculo',
+                description: 'Calcula la superficie interior de un círculo a partir de su radio.',
+                unit: 'cm²',
+                expression: 'pi * radio^2',
+                variables: [
+                    { name: 'radio', label: 'Radio', unit: 'cm' }
+                ],
+                createdAt: Date.now() - 86400000 * 3
+            },
+            {
+                id: 'demo-engine',
+                name: 'Cilindrada de un motor',
+                description: 'Calcula el desplazamiento total en centímetros cúbicos según diámetro, carrera y cilindros.',
+                unit: 'cc',
+                expression: '(pi * (diametro^2) / 4) * carrera * cilindros / 1000',
+                variables: [
+                    { name: 'diametro', label: 'Diámetro del pistón', unit: 'mm' },
+                    { name: 'carrera', label: 'Carrera', unit: 'mm' },
+                    { name: 'cilindros', label: 'Número de cilindros', unit: 'uds' }
+                ],
+                createdAt: Date.now() - 86400000 * 2
+            },
+            {
+                id: 'demo-discount',
+                name: 'Precio con descuento',
+                description: 'Obtiene el valor final de un producto luego de aplicar un porcentaje de descuento.',
+                unit: '$',
+                expression: 'precio * (1 - descuento / 100)',
+                variables: [
+                    { name: 'precio', label: 'Precio original', unit: '$' },
+                    { name: 'descuento', label: 'Porcentaje de descuento', unit: '%' }
+                ],
+                createdAt: Date.now() - 86400000
+            }
+        ];
+
+        // ============================================================
+        // INICIALIZACIÓN
+        // ============================================================
+        function init() {
+            loadTheme();
+            loadData();
+            switchTab('list');
+            renderFormulaList();
+            renderHistory();
+            if (formulas.length > 0) {
+                selectedCalcFormulaId = formulas[0].id;
+            }
+        }
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEY_THEME, isDark ? 'dark' : 'light');
+        }
+
+        function loadData() {
+            try {
+                const rawFormulas = localStorage.getItem(STORAGE_KEY_FORMULAS);
+                if (rawFormulas) {
+                    formulas = JSON.parse(rawFormulas);
+                } else {
+                    formulas = JSON.parse(JSON.stringify(DEFAULT_FORMULAS));
+                    saveData();
+                }
+
+                const rawHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+                historyLog = rawHistory ? JSON.parse(rawHistory) : [];
+            } catch (err) {
+                console.error('Error cargando datos:', err);
+                formulas = JSON.parse(JSON.stringify(DEFAULT_FORMULAS));
+                historyLog = [];
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY_FORMULAS, JSON.stringify(formulas));
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyLog));
+            } catch (err) {
+                showToast('Error al guardar en localStorage.', 'error');
+            }
+        }
+
+        // ============================================================
+        // NAVEGACIÓN ENTRE PESTAÑAS
+        // ============================================================
+        function switchTab(tab) {
+            currentTab = tab;
+            const panels = ['list', 'editor', 'calc'];
+            panels.forEach(p => {
+                document.getElementById(`panel-${p}`).classList.toggle('hidden', p !== tab);
+                const btn = document.getElementById(`tab-btn-${p}`);
+                if (p === tab) {
+                    btn.className = 'tab-btn flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold border-b-2 border-brand-600 text-brand-600 dark:border-brand-400 dark:text-brand-400 transition-colors whitespace-nowrap';
+                } else {
+                    btn.className = 'tab-btn flex items-center gap-2 px-3 sm:px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition-colors whitespace-nowrap';
+                }
+            });
+
+            if (tab === 'list') {
+                renderFormulaList();
+            } else if (tab === 'calc') {
+                populateCalculatorSelect();
+            }
+        }
+
+        // ============================================================
+        // MOTOR MATEMÁTICO SEGURO (Tokenizador y Evaluador)
+        // ============================================================
+        function extractVariables(expression) {
+            if (!expression || typeof expression !== 'string') return [];
+            // Busca identificadores válidos (letras, guión bajo, números no al inicio)
+            const matches = expression.match(/\b[a-zA-Z_áéíóúÁÉÍÓÚñÑ][a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ]*\b/g) || [];
+            const vars = [];
+            const seen = new Set();
+            for (const m of matches) {
+                const lower = m.toLowerCase();
+                if (!RESERVED_FUNCTIONS.has(lower) && !RESERVED_CONSTANTS.has(lower) && !seen.has(m)) {
+                    seen.add(m);
+                    vars.push(m);
+                }
+            }
+            return vars;
+        }
+
+        function sanitizeAndCompile(expression, varNames) {
+            if (!expression || !expression.trim()) {
+                throw new Error('La expresión no puede estar vacía.');
+            }
+
+            // Reemplazar comas decimales? No, las comas pueden ser para argumentos si hubiera, mejor avisar
+            let expr = expression.trim();
+
+            // Validar paréntesis balanceados
+            let balance = 0;
+            for (const ch of expr) {
+                if (ch === '(') balance++;
+                if (ch === ')') balance--;
+                if (balance < 0) throw new Error('Hay un paréntesis de cierre ")" sin abrir.');
+            }
+            if (balance !== 0) throw new Error('Faltan cerrar uno o más paréntesis.');
+
+            // Validar caracteres permitidos
+            const allowedPattern = /^[0-9a-zA-ZáéíóúÁÉÍÓÚñÑ_\s\+\-\*\/\^\(\)\.]+$/;
+            if (!allowedPattern.test(expr)) {
+                throw new Error('La expresión contiene caracteres no permitidos.');
+            }
+
+            // Reemplazar ^ por ** para potencias en JS
+            expr = expr.replace(/\^/g, '**');
+
+            // Reemplazar constantes y funciones permitidas
+            const mapFunc = {
+                'sqrt': 'Math.sqrt',
+                'abs': 'Math.abs',
+                'round': 'Math.round',
+                'sin': 'Math.sin',
+                'cos': 'Math.cos',
+                'tan': 'Math.tan',
+                'log': 'Math.log10',
+                'ln': 'Math.log',
+                'pi': 'Math.PI'
+            };
+
+            expr = expr.replace(/\b[a-zA-Z_áéíóúÁÉÍÓÚñÑ][a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ]*\b/g, (token) => {
+                const lower = token.toLowerCase();
+                if (mapFunc[lower]) return mapFunc[lower];
+                if (varNames.includes(token)) return `__vars["${token}"]`;
+                throw new Error(`Identificador desconocido: "${token}"`);
+            });
+
+            // Compilar función segura
+            return new Function('__vars', `"use strict"; return (${expr});`);
+        }
+
+        function validateExpressionSyntax(expression) {
+            try {
+                const vars = extractVariables(expression);
+                const fn = sanitizeAndCompile(expression, vars);
+                // Probar evaluación con valor 1 para todas las variables
+                const testObj = {};
+                vars.forEach(v => testObj[v] = 1);
+                const res = fn(testObj);
+                if (typeof res !== 'number') {
+                    return { valid: false, error: 'La expresión no produce un número válido.' };
+                }
+                return { valid: true, vars };
+            } catch (err) {
+                return { valid: false, error: err.message };
+            }
+        }
+
+        function evaluateFormula(formula, valuesObj) {
+            const varNames = formula.variables.map(v => v.name);
+            const fn = sanitizeAndCompile(formula.expression, varNames);
+            const result = fn(valuesObj);
+            if (!Number.isFinite(result)) {
+                throw new Error('El resultado no es un número finito (ej. división por cero o raíz negativa).');
+            }
+            return result;
+        }
+
+        function formatNumber(num) {
+            if (Math.abs(num) >= 1e9 || (Math.abs(num) > 0 && Math.abs(num) < 1e-6)) {
+                return num.toExponential(4);
+            }
+            return Number.isInteger(num) ? num.toLocaleString('es-ES') : parseFloat(num.toFixed(6)).toLocaleString('es-ES', { maximumFractionDigits: 6 });
+        }
+
+        // ============================================================
+        // PESTAÑA 1: LISTADO DE FÓRMULAS
+        // ============================================================
+        function renderFormulaList() {
+            const grid = document.getElementById('formulas-grid');
+            const emptyState = document.getElementById('formulas-empty-state');
+            const badge = document.getElementById('formulas-count-badge');
+            const query = (document.getElementById('search-formulas').value || '').toLowerCase().trim();
+
+            badge.textContent = formulas.length;
+
+            const filtered = formulas.filter(f => {
+                if (!query) return true;
+                return f.name.toLowerCase().includes(query) ||
+                    (f.description || '').toLowerCase().includes(query) ||
+                    f.expression.toLowerCase().includes(query) ||
+                    f.variables.some(v => v.name.toLowerCase().includes(query) || (v.label || '').toLowerCase().includes(query));
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = filtered.map(f => {
+                const varsHtml = f.variables.slice(0, 4).map(v => `
+                    <span class="mono-input inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        ${escapeHtml(v.name)}
+                    </span>
+                `).join('');
+                const extraVars = f.variables.length > 4 ? `<span class="text-[11px] text-slate-400">+${f.variables.length - 4}</span>` : '';
+
+                return `
+                <article class="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md hover:border-brand-300 dark:hover:border-brand-700 transition-all flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                                ${escapeHtml(f.name)}
+                            </h3>
+                            ${f.unit ? `<span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">${escapeHtml(f.unit)}</span>` : ''}
+                        </div>
+                        
+                        ${f.description ? `<p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">${escapeHtml(f.description)}</p>` : ''}
+
+                        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-800 overflow-x-auto">
+                            <code class="mono-input text-xs font-semibold text-brand-700 dark:text-brand-300 whitespace-nowrap">${escapeHtml(f.expression)}</code>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${varsHtml} ${extraVars}
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <button onclick="useFormulaInCalculator('${f.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Calcular
+                        </button>
+                        <div class="flex items-center gap-1">
+                            <button onclick="openEditFormula('${f.id}')" title="Editar" class="p-2 rounded-xl text-slate-500 hover:text-brand-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-brand-400 dark:hover:bg-slate-800 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                            <button onclick="duplicateFormula('${f.id}')" title="Duplicar" class="p-2 rounded-xl text-slate-500 hover:text-emerald-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-emerald-400 dark:hover:bg-slate-800 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                            </button>
+                            <button onclick="confirmDeleteFormula('${f.id}')" title="Eliminar" class="p-2 rounded-xl text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function useFormulaInCalculator(id) {
+            selectedCalcFormulaId = id;
+            switchTab('calc');
+        }
+
+        function duplicateFormula(id) {
+            const orig = formulas.find(f => f.id === id);
+            if (!orig) return;
+            const copy = {
+                ...JSON.parse(JSON.stringify(orig)),
+                id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                name: orig.name + ' (copia)',
+                createdAt: Date.now()
+            };
+            formulas.unshift(copy);
+            saveData();
+            renderFormulaList();
+            showToast('Fórmula duplicada correctamente.', 'success');
+        }
+
+        function confirmDeleteFormula(id) {
+            const f = formulas.find(item => item.id === id);
+            if (!f) return;
+            openConfirmModal(
+                'Eliminar fórmula',
+                `¿Estás seguro de que deseas eliminar "${f.name}"? Esta acción no se puede deshacer.`,
+                () => {
+                    formulas = formulas.filter(item => item.id !== id);
+                    if (selectedCalcFormulaId === id) {
+                        selectedCalcFormulaId = formulas.length > 0 ? formulas[0].id : null;
+                    }
+                    saveData();
+                    renderFormulaList();
+                    showToast('Fórmula eliminada.', 'info');
+                }
+            );
+        }
+
+        // ============================================================
+        // PESTAÑA 2: EDITOR DE FÓRMULAS
+        // ============================================================
+        function openNewFormulaEditor() {
+            document.getElementById('edit-formula-id').value = '';
+            document.getElementById('formula-name').value = '';
+            document.getElementById('formula-unit').value = '';
+            document.getElementById('formula-desc').value = '';
+            document.getElementById('formula-expression').value = '';
+            document.getElementById('editor-heading').textContent = 'Crear nueva fórmula';
+            document.getElementById('editor-tab-label').textContent = 'Crear Fórmula';
+            editorVars = {};
+            onExpressionChange();
+            switchTab('editor');
+        }
+
+        function openEditFormula(id) {
+            const f = formulas.find(item => item.id === id);
+            if (!f) return;
+            document.getElementById('edit-formula-id').value = f.id;
+            document.getElementById('formula-name').value = f.name;
+            document.getElementById('formula-unit').value = f.unit || '';
+            document.getElementById('formula-desc').value = f.description || '';
+            document.getElementById('formula-expression').value = f.expression;
+            document.getElementById('editor-heading').textContent = 'Editar fórmula';
+            document.getElementById('editor-tab-label').textContent = 'Editar Fórmula';
+
+            editorVars = {};
+            (f.variables || []).forEach(v => {
+                editorVars[v.name] = { ...v };
+            });
+
+            onExpressionChange();
+            switchTab('editor');
+        }
+
+        function cancelEdit() {
+            document.getElementById('editor-tab-label').textContent = 'Crear Fórmula';
+            switchTab('list');
+        }
+
+        function insertAtCursor(text) {
+            const textarea = document.getElementById('formula-expression');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const val = textarea.value;
+            textarea.value = val.substring(0, start) + text + val.substring(end);
+            // Si es una función con (), poner el cursor adentro
+            const offset = text.endsWith('()') ? text.length - 1 : text.length;
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + offset;
+            onExpressionChange();
+        }
+
+        function onExpressionChange() {
+            const expr = document.getElementById('formula-expression').value;
+            const statusEl = document.getElementById('syntax-status');
+            const errorEl = document.getElementById('syntax-error-msg');
+            const saveBtn = document.getElementById('save-formula-btn');
+
+            // 1. Detectar variables y sincronizarlas con editorVars
+            const detected = extractVariables(expr);
+            detected.forEach(name => {
+                if (!editorVars[name]) {
+                    editorVars[name] = { name, label: name.charAt(0).toUpperCase() + name.slice(1), unit: '' };
+                }
+            });
+
+            renderEditorVariables();
+
+            // 2. Validar sintaxis
+            if (!expr.trim()) {
+                statusEl.textContent = 'Esperando expresión...';
+                statusEl.className = 'text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+                errorEl.classList.add('hidden');
+                saveBtn.disabled = false;
+                return;
+            }
+
+            const check = validateExpressionSyntax(expr);
+            if (check.valid) {
+                statusEl.textContent = '✓ Sintaxis válida';
+                statusEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300';
+                errorEl.classList.add('hidden');
+                saveBtn.disabled = false;
+            } else {
+                statusEl.textContent = '✕ Error de sintaxis';
+                statusEl.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300';
+                errorEl.textContent = check.error;
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function addManualVariable() {
+            const input = document.getElementById('new-manual-var');
+            const name = input.value.trim().replace(/\s+/g, '_');
+            if (!name) return;
+            if (!/^[a-zA-Z_áéíóúÁÉÍÓÚñÑ][a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ]*$/.test(name)) {
+                showToast('Nombre inválido. Usa solo letras, números y guión bajo.', 'error');
+                return;
+            }
+            if (RESERVED_FUNCTIONS.has(name.toLowerCase()) || RESERVED_CONSTANTS.has(name.toLowerCase())) {
+                showToast(`"${name}" es una palabra reservada.`, 'error');
+                return;
+            }
+            if (!editorVars[name]) {
+                editorVars[name] = { name, label: name.charAt(0).toUpperCase() + name.slice(1), unit: '' };
+            }
+            input.value = '';
+            renderEditorVariables();
+            showToast(`Variable "${name}" agregada. Haz clic en su chip para insertarla.`, 'info');
+        }
+
+        function removeEditorVariable(name) {
+            delete editorVars[name];
+            renderEditorVariables();
+        }
+
+        function updateEditorVarMeta(name, field, value) {
+            if (editorVars[name]) {
+                editorVars[name][field] = value;
+            }
+        }
+
+        function renderEditorVariables() {
+            const chipsContainer = document.getElementById('variable-chips-container');
+            const listContainer = document.getElementById('variables-config-list');
+            const varList = Object.values(editorVars);
+
+            if (varList.length === 0) {
+                chipsContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Escribe variables en la expresión (ej. peso, altura) o agrégalas manualmente.</span>`;
+                listContainer.innerHTML = '';
+                return;
+            }
+
+            chipsContainer.innerHTML = varList.map(v => `
+                <button type="button" onclick="insertAtCursor('${escapeHtml(v.name)}')" title="Insertar ${escapeHtml(v.name)} en la expresión" class="mono-input inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 hover:bg-brand-100 dark:bg-brand-900/30 dark:hover:bg-brand-900/50 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800 text-xs font-semibold transition-colors">
+                    <span>${escapeHtml(v.name)}</span>
+                    <span class="text-brand-400">+</span>
+                </button>
+            `).join('');
+
+            listContainer.innerHTML = varList.map(v => `
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+                    <div class="sm:col-span-3 flex items-center gap-2">
+                        <span class="mono-input text-xs font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-brand-600 dark:text-brand-400 truncate">
+                            ${escapeHtml(v.name)}
+                        </span>
+                    </div>
+                    <div class="sm:col-span-5">
+                        <input type="text" value="${escapeHtml(v.label || '')}" oninput="updateEditorVarMeta('${escapeHtml(v.name)}', 'label', this.value)" placeholder="Etiqueta (ej. Diámetro)" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <input type="text" value="${escapeHtml(v.unit || '')}" oninput="updateEditorVarMeta('${escapeHtml(v.name)}', 'unit', this.value)" placeholder="Unidad (ej. mm)" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <div class="sm:col-span-1 flex justify-end">
+                        <button type="button" onclick="removeEditorVariable('${escapeHtml(v.name)}')" title="Quitar de la lista" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function saveFormula(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-formula-id').value;
+            const name = document.getElementById('formula-name').value.trim();
+            const unit = document.getElementById('formula-unit').value.trim();
+            const description = document.getElementById('formula-desc').value.trim();
+            const expression = document.getElementById('formula-expression').value.trim();
+
+            const check = validateExpressionSyntax(expression);
+            if (!check.valid) {
+                showToast('Corrige los errores de sintaxis antes de guardar.', 'error');
+                return;
+            }
+
+            // Solo guardar las variables que realmente se usan en la expresión (o conservar su metadata)
+            const usedVars = check.vars.map(vName => {
+                return editorVars[vName] || { name: vName, label: vName, unit: '' };
+            });
+
+            if (id) {
+                const idx = formulas.findIndex(f => f.id === id);
+                if (idx !== -1) {
+                    formulas[idx] = { ...formulas[idx], name, unit, description, expression, variables: usedVars, updatedAt: Date.now() };
+                    selectedCalcFormulaId = id;
+                    showToast('Fórmula actualizada con éxito.', 'success');
+                }
+            } else {
+                const newFormula = {
+                    id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    name,
+                    unit,
+                    description,
+                    expression,
+                    variables: usedVars,
+                    createdAt: Date.now()
+                };
+                formulas.unshift(newFormula);
+                selectedCalcFormulaId = newFormula.id;
+                showToast('Fórmula creada con éxito.', 'success');
+            }
+
+            saveData();
+            document.getElementById('editor-tab-label').textContent = 'Crear Fórmula';
+            switchTab('list');
+        }
+
+        // ============================================================
+        // PESTAÑA 3: CALCULADORA E HISTORIAL
+        // ============================================================
+        function populateCalculatorSelect() {
+            const select = document.getElementById('calc-formula-select');
+            if (formulas.length === 0) {
+                select.innerHTML = `<option value="">No hay fórmulas guardadas</option>`;
+                document.getElementById('calc-inputs-container').innerHTML = `<p class="text-sm text-slate-500 col-span-2">Crea una fórmula primero en la pestaña "Crear Fórmula".</p>`;
+                document.getElementById('calc-formula-meta').classList.add('hidden');
+                document.getElementById('calc-edit-shortcut').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('calc-formula-meta').classList.remove('hidden');
+            document.getElementById('calc-edit-shortcut').classList.remove('hidden');
+
+            select.innerHTML = formulas.map(f => `
+                <option value="${f.id}" ${f.id === selectedCalcFormulaId ? 'selected' : ''}>${escapeHtml(f.name)}</option>
+            `).join('');
+
+            if (!selectedCalcFormulaId || !formulas.some(f => f.id === selectedCalcFormulaId)) {
+                selectedCalcFormulaId = formulas[0].id;
+            }
+
+            loadFormulaIntoCalculator(selectedCalcFormulaId);
+        }
+
+        function loadFormulaIntoCalculator(id) {
+            selectedCalcFormulaId = id;
+            const f = formulas.find(item => item.id === id);
+            if (!f) return;
+
+            document.getElementById('calc-formula-desc').textContent = f.description || 'Sin descripción adicional.';
+            document.getElementById('calc-formula-expr').textContent = f.expression;
+            document.getElementById('calc-result-unit').textContent = f.unit || '';
+            document.getElementById('calc-result-value').textContent = '---';
+            document.getElementById('calc-result-note').textContent = 'Ingresa todos los valores para ver el resultado en tiempo real.';
+
+            const container = document.getElementById('calc-inputs-container');
+            if (!f.variables || f.variables.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-500 col-span-2">Esta fórmula no requiere variables (constante).</p>`;
+                computeRealTime();
+                return;
+            }
+
+            container.innerHTML = f.variables.map(v => `
+                <div class="space-y-1.5">
+                    <label for="calc-var-${escapeHtml(v.name)}" class="flex items-center justify-between text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        <span>${escapeHtml(v.label || v.name)} <code class="mono-input text-xs font-normal text-slate-400">(${escapeHtml(v.name)})</code></span>
+                        ${v.unit ? `<span class="text-xs font-medium text-brand-600 dark:text-brand-400">${escapeHtml(v.unit)}</span>` : ''}
+                    </label>
+                    <input type="number" step="any" id="calc-var-${escapeHtml(v.name)}" data-var-name="${escapeHtml(v.name)}" oninput="computeRealTime()" placeholder="0" class="mono-input calc-var-input w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-base font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all">
+                </div>
+            `).join('');
+        }
+
+        function getCurrentCalcValues(formula) {
+            const values = {};
+            let allFilled = true;
+            for (const v of (formula.variables || [])) {
+                const input = document.getElementById(`calc-var-${v.name}`);
+                if (!input || input.value.trim() === '') {
+                    allFilled = false;
+                } else {
+                    const num = parseFloat(input.value);
+                    if (isNaN(num)) {
+                        allFilled = false;
+                    } else {
+                        values[v.name] = num;
+                    }
+                }
+            }
+            return { values, allFilled };
+        }
+
+        function computeRealTime() {
+            const f = formulas.find(item => item.id === selectedCalcFormulaId);
+            if (!f) return null;
+
+            const valueEl = document.getElementById('calc-result-value');
+            const noteEl = document.getElementById('calc-result-note');
+            const { values, allFilled } = getCurrentCalcValues(f);
+
+            if (!allFilled) {
+                valueEl.textContent = '---';
+                noteEl.textContent = 'Ingresa todos los valores para ver el resultado en tiempo real.';
+                return null;
+            }
+
+            try {
+                const result = evaluateFormula(f, values);
+                valueEl.textContent = formatNumber(result);
+                noteEl.textContent = 'Cálculo actualizado en tiempo real.';
+                return { formula: f, values, result };
+            } catch (err) {
+                valueEl.textContent = 'Error';
+                noteEl.textContent = err.message;
+                return null;
+            }
+        }
+
+        function calculateAndSaveToHistory() {
+            const computed = computeRealTime();
+            if (!computed) {
+                showToast('Completa todos los valores válidos antes de guardar.', 'error');
+                return;
+            }
+
+            const entry = {
+                id: 'h-' + Date.now(),
+                formulaId: computed.formula.id,
+                formulaName: computed.formula.name,
+                unit: computed.formula.unit || '',
+                values: computed.values,
+                result: computed.result,
+                formattedResult: formatNumber(computed.result),
+                timestamp: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            historyLog.unshift(entry);
+            if (historyLog.length > 25) historyLog.pop();
+            saveData();
+            renderHistory();
+            showToast('Resultado guardado en el historial.', 'success');
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('calc-history-list');
+            const empty = document.getElementById('calc-history-empty');
+
+            if (historyLog.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = historyLog.map(h => {
+                const varsText = Object.entries(h.values).map(([k, v]) => `${k}=${v}`).join(', ');
+                return `
+                <div class="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">${escapeHtml(h.formulaName)}</span>
+                        <span class="text-[11px] text-slate-400 shrink-0">${h.timestamp}</span>
+                    </div>
+                    <p class="mono-input text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate" title="${escapeHtml(varsText)}">${escapeHtml(varsText)}</p>
+                    <div class="mt-1.5 flex items-baseline gap-1.5">
+                        <span class="text-base font-extrabold text-brand-600 dark:text-brand-400">${escapeHtml(h.formattedResult)}</span>
+                        <span class="text-xs font-medium text-slate-500">${escapeHtml(h.unit)}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function clearHistory() {
+            if (historyLog.length === 0) return;
+            historyLog = [];
+            saveData();
+            renderHistory();
+            showToast('Historial limpiado.', 'info');
+        }
+
+        function clearCalculatorInputs() {
+            document.querySelectorAll('.calc-var-input').forEach(inp => inp.value = '');
+            computeRealTime();
+        }
+
+        function editSelectedCalcFormula() {
+            if (selectedCalcFormulaId) openEditFormula(selectedCalcFormulaId);
+        }
+
+        function copyResult() {
+            const val = document.getElementById('calc-result-value').textContent;
+            const unit = document.getElementById('calc-result-unit').textContent;
+            if (!val || val === '---' || val === 'Error') {
+                showToast('No hay un resultado válido para copiar.', 'info');
+                return;
+            }
+            const textToCopy = unit ? `${val} ${unit}` : val;
+            const temp = document.createElement('textarea');
+            temp.value = textToCopy;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Copiado: ${textToCopy}`, 'success');
+            } catch (err) {
+                showToast('No se pudo copiar el resultado.', 'error');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // ============================================================
+        // EXPORTAR / IMPORTAR JSON
+        // ============================================================
+        function exportFormulas() {
+            if (formulas.length === 0) {
+                showToast('No hay fórmulas para exportar.', 'info');
+                return;
+            }
+            const dataStr = JSON.stringify({ app: 'FórmulaLab', version: 1, exportedAt: new Date().toISOString(), formulas }, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `formulalab-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON exportado.', 'success');
+        }
+
+        function importFormulas(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.formulas) ? parsed.formulas : null);
+                    if (!incoming) throw new Error('Formato JSON no válido.');
+
+                    let added = 0;
+                    incoming.forEach(item => {
+                        if (item && item.name && item.expression) {
+                            formulas.unshift({
+                                id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                                name: String(item.name),
+                                description: String(item.description || ''),
+                                unit: String(item.unit || ''),
+                                expression: String(item.expression),
+                                variables: Array.isArray(item.variables) ? item.variables : extractVariables(item.expression).map(n => ({ name: n, label: n, unit: '' })),
+                                createdAt: Date.now()
+                            });
+                            added++;
+                        }
+                    });
+
+                    saveData();
+                    renderFormulaList();
+                    showToast(`Se importaron ${added} fórmula(s).`, 'success');
+                } catch (err) {
+                    showToast('Error al importar: ' + err.message, 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // ============================================================
+        // UTILIDADES (Toasts, Modal Confirm, Escape HTML)
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+
+            requestAnimationFrame(() => {
+                el.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('confirm-ok-btn').onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Iniciar al cargar la ventana
+        window.onload = init;
+    </script>
+</body>
+</html>
